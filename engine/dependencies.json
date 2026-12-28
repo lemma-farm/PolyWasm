@@ -146,5 +146,15 @@
   "zlib": {
     "url": "https://github.com/madler/zlib.git",
     "commit": "da607da739fa6047df13e66a2af6b8bec7c2a498"
+  },
+  "SuiteSparse": {
+    "url": "https://codeload.github.com/DrTimothyAldenDavis/SuiteSparse/tar.gz/refs/tags/v7.14.1",
+    "commit": "e202a5bcef55f5a780c26830ebd6ff13af193baf",
+    "sha256": "81e560e1f74546df139edb765b3f5bc865866da23062312ffe8fd821063c8397"
+  },
+  "OpenBLAS": {
+    "url": "https://codeload.github.com/OpenMathLib/OpenBLAS/tar.gz/72195b1b288d3ec8fad0caa6d970bdbf16d549a4",
+    "commit": "72195b1b288d3ec8fad0caa6d970bdbf16d549a4",
+    "sha256": "ef7409f6307e0ea57c2b699530772ec60b9979970cf35a908004c6e7707dbdb5"
   }
 }

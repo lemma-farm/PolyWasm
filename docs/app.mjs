@@ -1,4 +1,4 @@
-import { examples, setParameter } from './examples.mjs';
+import { examples, setParameter, linear, suiteSparse } from './examples.mjs';
 import { icon, thumbnail } from './icons.mjs';
 import { View, colors } from './view.mjs';
 import { compile } from './engine/binary.mjs';
@@ -141,6 +141,8 @@ function show(data) {
     view?.set(field, selection.warp);
     frame(field.frames.length-1);
   }
+  if (selection.params.includes(linear) && !input.solver.nonlinear && Number.isFinite(metadata.time_solving))
+    metric('Linear solve', Math.round(1000 * metadata.time_solving) + ' ms');
   metric('Run time', Math.round(data.elapsed) + ' ms');
   message(data.notice || graphicsError);
 }
@@ -183,7 +185,13 @@ function parameters() {
     const label = document.createElement('label');
     const control = document.createElement(spec.choices ? 'select' : 'input');
     if (spec.choices) {
-      for (const name of spec.choices) control.add(new Option(name.replace('Eigen::',''), name));
+      const suite = document.createElement('optgroup');
+      suite.label = 'SuiteSparse';
+      for (const name of spec.choices) {
+        if (Object.hasOwn(suiteSparse,name)) suite.append(new Option(suiteSparse[name],name));
+        else control.add(new Option(name.replace('Eigen::',''), name));
+      }
+      if (suite.childElementCount) control.append(suite);
     } else {
       Object.assign(control, { type:'number', min:spec.min, max:spec.max, step:spec.step, required:true });
     }
@@ -191,6 +199,7 @@ function parameters() {
     control.oninput = () => {
       if (!control.validity.valid) return;
       setParameter(input, spec.path, spec.choices ? control.value : control.valueAsNumber);
+      if (spec === linear) solverLink(control.value);
       files[entry] = JSON.stringify(input,null,2);
       status('Changes pending','idle');
     };
@@ -200,6 +209,11 @@ function parameters() {
   if (!selection.id) $('parameters').textContent = 'Use the JSON editor to change this project.';
 }
 
+function solverLink(name) {
+  const url = new URL(location.href);
+  url.searchParams.set('solver',name.replace('Eigen::',''));
+  history.replaceState(null,'',url);
+}
 function begin(example) {
   ++revision;
   cancel();
@@ -215,13 +229,14 @@ function begin(example) {
   $('mobile').value = example.id || '';
   $('defaults').hidden = !example.id;
   const url = new URL(location.href);
+  url.searchParams.delete('solver');
   if (example.id) url.searchParams.set('example',example.id);
   else url.searchParams.delete('example');
   history.replaceState(null,'',url);
   buttons();
   return revision;
 }
-async function load(example) {
+async function load(example, requestedSolver) {
   const token = begin(example);
   status('Loading','busy');
   message('Loading input…', true);
@@ -236,6 +251,14 @@ async function load(example) {
     entry = primary;
     files = Object.fromEntries(entries);
     input = JSON.parse(files[entry]);
+    if (requestedSolver && example.params.includes(linear)) {
+      const choice = linear.choices.find(s => s.replace('Eigen::','') === requestedSolver);
+      if (choice) {
+        setParameter(input,linear.path,choice);
+        files[entry] = JSON.stringify(input,null,2);
+        solverLink(choice);
+      }
+    }
     parameters();
     solve();
   } catch (e) { if (token === revision) fail(e.message); }
@@ -363,4 +386,5 @@ $('files').onchange = $('directory').onchange = async e => {
 // and can retry a failed engine download through compile().
 compile().catch(() => {});
 solverWorker();
-load(examples.find(x => x.id === new URLSearchParams(location.search).get('example')) || examples[0]);
+const initial = new URLSearchParams(location.search);
+load(examples.find(x => x.id === initial.get('example')) || examples[0],initial.get('solver'));

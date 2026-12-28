@@ -1,0 +1,92 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 0433ba7..293c3b4 100755
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -420,7 +420,7 @@ endif()
+ if(POLYSOLVE_WITH_SPQR)
+     include(spqr)
+     if(TARGET SuiteSparse::SPQR)
+-        target_link_libraries(polysolve_linear PRIVATE SuiteSparse::SPQR)
++        target_link_libraries(polysolve_linear PUBLIC SuiteSparse::SPQR)
+         target_compile_definitions(polysolve_linear PUBLIC POLYSOLVE_WITH_SPQR)
+     else()
+         message(WARNING "SPQR Not found, solver will not be available.")
+diff --git a/cmake/recipes/spqr.cmake b/cmake/recipes/spqr.cmake
+index 05cb74d..b547e29 100644
+--- a/cmake/recipes/spqr.cmake
++++ b/cmake/recipes/spqr.cmake
+@@ -1,6 +1,6 @@
+ # SPQR solver
+ 
+-if(TARGET SparseSuite::SPQR)
++if(TARGET SuiteSparse::SPQR)
+     return()
+ endif()
+ 
+diff --git a/cmake/recipes/suitesparse.cmake b/cmake/recipes/suitesparse.cmake
+index da6b043..4bcd5bc 100644
+--- a/cmake/recipes/suitesparse.cmake
++++ b/cmake/recipes/suitesparse.cmake
+@@ -14,6 +14,10 @@
+ # compared to simplicial mode. This is optional and can be disabled by setting WITH_LICENSE to LGPL.
+ #---------------------------------------------------------------------------------------------------
+ 
++if(DEFINED POLYWASM_SUITE_TARGETS AND NOT TARGET SuiteSparse::CHOLMOD)
++    include("${POLYWASM_SUITE_TARGETS}")
++endif()
++
+ if(TARGET SuiteSparse::CHOLMOD)
+     return()
+ endif()
+diff --git a/src/polysolve/linear/Solver.cpp b/src/polysolve/linear/Solver.cpp
+index 2968ec1..458e7a9 100644
+--- a/src/polysolve/linear/Solver.cpp
++++ b/src/polysolve/linear/Solver.cpp
+@@ -26,9 +26,10 @@
+ namespace polysolve::linear
+ {
+     template <>
+-    void EigenDirect<Eigen::SPQR<StiffnessMatrix>>::analyze_pattern(const StiffnessMatrix &A, const int precond_num)
++    void EigenDirect<Eigen::SPQR<StiffnessMatrix>>::analyze_pattern(const StiffnessMatrix &, const int)
+     {
+-        m_Solver.compute(A);
++        // Eigen's SPQR adapter combines analysis and factorization in compute().
++        // Defer both to factorize() to avoid factoring each input twice.
+     }
+     template <>
+     void EigenDirect<Eigen::SPQR<StiffnessMatrix>>::factorize(const StiffnessMatrix &A)
+@@ -268,6 +269,25 @@ namespace polysolve::linear
+     namespace
+     {
+ 
++#if defined(POLYSOLVE_WITH_UMFPACK) && !defined(POLYSOLVE_LARGE_INDEX)
++        // UMFPACK uses the original matrix for iterative refinement. PolyFEM
++        // factors a local constraint matrix and solves with it in later calls.
++        // Eigen::UmfPackLU retains a Ref, so own the compressed matrix here.
++        class UmfPackWithStorage final : public EigenDirect<Eigen::UmfPackLU<StiffnessMatrix>>
++        {
++            StiffnessMatrix matrix;
++
++        public:
++            using EigenDirect::EigenDirect;
++            void factorize(const StiffnessMatrix &A) override
++            {
++                matrix = A;
++                matrix.makeCompressed();
++                EigenDirect::factorize(matrix);
++            }
++        };
++#endif
++
+         // Eigen::SparseQR (unlike Eigen::SparseLU) has no default OrderingType, so it cannot
+         // be used directly with RETURN_DIRECT_SOLVER_PTR, which only supplies the matrix type.
+         // This alias fills in the default ordering explicitly.
+@@ -365,7 +385,7 @@ namespace polysolve::linear
+         }
+         else if (solver == "Eigen::UmfPackLU")
+         {
+-            RETURN_DIRECT_SOLVER_PTR(UmfPackLU, "Eigen::UmfPackLU");
++            return std::make_unique<UmfPackWithStorage>("Eigen::UmfPackLU");
+ #endif
+ #endif
+ #ifdef POLYSOLVE_WITH_SUPERLU

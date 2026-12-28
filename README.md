@@ -39,6 +39,29 @@ Choose **Import files** and select the main JSON, meshes and supporting files to
 
 The viewer reads PolyFEM’s raw appended VTU fields with linear triangles, quads or tetrahedra. It displays scalars directly and interprets vectors as displacements, coloring by magnitude. For multi-state optimizations it previews state zero. Use the file downloads for other fields, cell types and states. In the web UI a top-level `states` array selects `--ns` for the pinned optimization schema, which validates functionals separately.
 
+## SuiteSparse
+
+Try [CHOLMOD on the beam](https://lemma-farm.github.io/PolyWasm/?example=cantilever&solver=CholmodSupernodalLLT), [UMFPACK on the plate](https://lemma-farm.github.io/PolyWasm/?example=plate&solver=UmfPackLU) or [SPQR on the cube](https://lemma-farm.github.io/PolyWasm/?example=laplace&solver=SPQR). The **Linear solver** dropdown also works on the twisted bar and cube stretch. The URL remembers your example and solver. Other parameter edits are local. Use **Reset** to restore the example's defaults.
+
+| Value of `solver.linear.solver` in JSON | Method |
+| --- | --- |
+| `Eigen::CholmodDecomposition` | CHOLMOD automatically selects its factorization strategy |
+| `Eigen::CholmodSupernodalLLT` | Supernodal Cholesky using dense BLAS kernels |
+| `Eigen::CholmodSimplicialLLT` | Simplicial Cholesky |
+| `Eigen::CholmodSimplicialLDLT` | Simplicial LDLᵀ |
+| `Eigen::UmfPackLU` | Multifrontal sparse LU for square systems |
+| `Eigen::SPQR` | SuiteSparseQR sparse QR |
+
+Eigen provides the C++ interfaces to the linked [SuiteSparse 7.14.1](https://github.com/DrTimothyAldenDavis/SuiteSparse/tree/v7.14.1) libraries. For symmetric positive definite systems, try CHOLMOD first. LU and QR can handle more general matrices. Larger factorizations can use substantial memory.
+
+**Performance.** In one headless Chromium test on a loaded 3D cube with 24,576 tetrahedra and 14,739 degrees of freedom, the median linear solve took 550 ms for CHOLMOD Supernodal LLᵀ with OpenBLAS SIMD and 2,381 ms for Eigen SimplicialLDLT. Median CLI times including assembly and output were 1,083 and 2,889 ms. The [benchmark](tests/benchmark.mjs) warms each solver once, alternates the order over three measured runs and compares every displacement component. Timings depend on the machine, browser, sparsity pattern and mesh. The site's **Linear solve** metric comes from PolyFEM's `time_solving` on linear examples.
+
+The [build](engine/suitesparse/build.sh) uses [OpenBLAS's WASM128_GENERIC target](https://github.com/OpenMathLib/OpenBLAS/blob/72195b1b288d3ec8fad0caa6d970bdbf16d549a4/docs/install.md#webassembly) with standard SIMD128 and no threads or relaxed SIMD. [The CMake recipe](engine/suitesparse/targets.cmake) compiles the necessary C translations of LAPACK from the same source tree. No Fortran compiler or Python runtime is needed by the site. CHOLMOD, UMFPACK and SPQR share AMD, CAMD, COLAMD, CCOLAMD, SuiteSparse_config, METIS ordering and the numerical kernels. Unrelated SuiteSparse packages such as GraphBLAS and KLU are outside this build.
+
+The [PolySolve integration](engine/suitesparse/polysolve.patch) exposes SPQR headers to PolyFEM's constraint code and runs QR once per factorization. It keeps a compressed copy of the input matrix for UMFPACK iterative refinement after local constraint matrices go out of scope.
+
+The combined WASM engine is distributed under GNU GPLv3. Individual components retain their own [notices](docs/engine/THIRD-PARTY-NOTICES.txt). The [source manifest](engine/dependencies.json) lists the exact upstream revisions and download locations. [Build scripts and patches](engine) are provided alongside the module.
+
 ## Optimizers
 
 The build includes [PolySolve](https://github.com/polyfem/polysolve/tree/2c110641867c01de40418b56f2586f590c17c862), Eigen, LBFGSpp, finite-diff, AMGCL, Spectra, MMG, IPC Toolkit, libigl, HDF5 and their dependencies. See the [source revisions](engine/dependencies.json) and [third-party notices](docs/engine/THIRD-PARTY-NOTICES.txt).
@@ -49,7 +72,7 @@ The build includes [PolySolve](https://github.com/polyfem/polysolve/tree/2c11064
 
 ## Use the module
 
-Serve the checked-in site locally with `python3 -m http.server 8806 --directory docs` and open [localhost](http://127.0.0.1:8806/). Use a browser with WebGL 2, module workers and DecompressionStream. The site has no runtime package installation or server process beyond the static file host.
+Serve the checked-in site locally with `python3 -m http.server 8806 --directory docs` and open [localhost](http://127.0.0.1:8806/). Use a browser with WebAssembly SIMD128, WebGL 2, module workers and DecompressionStream. The site has no runtime package installation or server process beyond the static file host.
 
 The [ES module](docs/engine/run.mjs) works in a browser worker and Node.js 20+. Run this example from the repository root with `node --input-type=module` or save it to an `.mjs` file there.
 
@@ -71,19 +94,19 @@ console.log('CLI time in ms', elapsed);
 
 ## Performance and scope
 
-The browser streams and compiles the 6.1 MiB gzip module once while loading the mesh and worker. The compiled module survives cancellation. The worker creates a fresh instance with its own in-memory filesystem on each run and transfers output buffers to the viewer. WebGL draws only exterior faces of tetrahedral meshes and updates warp, shading and mesh lines in shaders. The canvas redraws on demand. **Run time** measures the CLI including output writes, excluding module loading, VTU parsing and rendering.
+The browser streams and compiles the 6.4 MiB gzip module once while loading the mesh and worker. The compiled module survives cancellation. The worker creates a fresh instance with its own in-memory filesystem on each run and transfers output buffers to the viewer. WebGL draws only exterior faces of tetrahedral meshes and updates warp, shading and mesh lines in shaders. The canvas redraws on demand. **Run time** measures the CLI including output writes, excluding module loading, VTU parsing and rendering.
 
-Solves use a single CPU worker with a growable wasm32 heap starting at 64 MiB. Large refinements, dense factorizations and long animations can exhaust browser memory. Keep the saved frame count small. The build omits Python, the desktop app, MISO, Inflator, Triangle, MPI, OpenMP, CUDA and native backends such as Pardiso, MKL, SuiteSparse, Hypre and SuperLU. The examples cover a subset of PolyFEM. Advanced remeshing and arbitrary high-order inputs have not been validated.
+Solves use a single CPU worker with a growable wasm32 heap starting at 64 MiB. Large refinements, dense factorizations and long animations can exhaust browser memory. Keep the saved frame count small. The build omits Python, the desktop app, MISO, Inflator, Triangle, MPI, OpenMP, CUDA and native backends such as Pardiso, MKL, Hypre and SuperLU. The examples cover a subset of PolyFEM. Advanced remeshing and arbitrary high-order inputs have not been validated.
 
 ## Rebuild from source
 
-On Linux install Git, Python 3, CMake (tested with 3.31.10), Ninja and GNU patch. Run the following from the repository root. The build fetches Emscripten 3.1.74 and upstream sources, then generates the module and notices in `docs/engine`. Lower the job count on memory-constrained machines.
+On Linux install Git, Python 3, CMake (tested with 3.31.10), Ninja, GNU patch, Make, GCC, curl and tar. Run the following from the repository root. The build fetches Emscripten 3.1.74 and upstream sources, then generates the module and notices in `docs/engine`. Lower the job count on memory-constrained machines.
 
 ```sh
 BUILD_JOBS=4 ./engine/build.sh
 ```
 
-Set `EMSDK` to reuse an activated SDK, `POLYFEM_TOOLS` for a separate work directory (default `.work`), or `CPM_SOURCE_CACHE` for the package cache. [build.sh](engine/build.sh) pins the three patched checkouts and uses PolyFEM's CPM recipes for the remaining packages. To relink with a changed library, edit the corresponding source in your own checkout, pass it via the matching `-DCPM_<name>_SOURCE=/absolute/path` CMake option in the script and rebuild. The browser scheduler and initial portability adaptations follow [ParaWeb](https://github.com/lemma-farm/paraweb/tree/main/paraweb/polyfem-wasm).
+Set `EMSDK` to reuse an activated SDK, `POLYFEM_TOOLS` for a separate work directory (default `.work`), or `CPM_SOURCE_CACHE` for the package cache. [build.sh](engine/build.sh) pins the three patched checkouts and uses PolyFEM's CPM recipes plus the separate SuiteSparse build. SuiteSparse and OpenBLAS are extracted under the work directory in `math/`. To relink with a changed library, edit the corresponding source in your own checkout, pass it via the matching `-DCPM_<name>_SOURCE=/absolute/path` CMake option in the script and rebuild. The browser scheduler and initial portability adaptations follow [ParaWeb](https://github.com/lemma-farm/paraweb/tree/main/paraweb/polyfem-wasm).
 
 - [PolyFEM patch](engine/polyfem.patch) builds the original CLI as an ES module, uses synchronous logging, reports exceptions, fixes 32-bit shifts and selects a portable SVD path. The [serial adapter](engine/serial) runs TBB loops on one worker.
 - [PolySolve patch](engine/polysolve.patch) uses a fused residual and `nextafter` for the downward CCD step bound, provides dense conversion of assembled sparse Hessians, and fixes ADAM's first step, persistent moments and stochastic mask size.
@@ -93,12 +116,16 @@ Set `EMSDK` to reuse an activated SDK, `POLYFEM_TOOLS` for a separate work direc
 
 ```sh
 npm test
-node tests/native.mjs /path/to/PolyFEM_bin
+node tests/native.mjs /path/to/PolyFEM_bin --suitesparse
+./engine/suitesparse/test-openblas.sh  # after building the numerical libraries
 npm ci
 npx playwright install chromium
 npm run test:browser -- https://lemma-farm.github.io/PolyWasm/
+npm run benchmark -- https://lemma-farm.github.io/PolyWasm/
 ```
 
 The native comparison needs the same PolyFEM revision with optimization enabled. It matches solution components at corresponding spatial coordinates in all 48 output frames and checks the fitted parameter history. The largest observed absolute component difference was 2.96 × 10⁻¹¹ on the impact example. This comparison measures agreement with native execution. Discretization error requires a separate analysis.
 
-The browser test checks rendered WebGL pixels, updated loads, playback, downloads, the ADAM log, one engine download and a local import with networking disabled. To test locally, start the static server above and run `npm run test:browser`. Set `CHROMIUM` to use an existing executable. GitHub Pages publishes `docs/` from `main`.
+With `--suitesparse`, the comparison also runs all six SuiteSparse choices on five examples. Across 90 additional frames the maximum component difference from the native default solvers was 2.47 × 10⁻¹².
+
+The browser test checks the six solver selections, rendered WebGL pixels, updated loads, playback, downloads, the ADAM log, one engine download and a local import with networking disabled. To test locally, start the static server above and run `npm run test:browser`. Set `CHROMIUM` to use an existing executable. GitHub Pages publishes `docs/` from `main`.

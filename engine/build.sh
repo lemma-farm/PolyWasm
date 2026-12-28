@@ -37,8 +37,11 @@ prepare_checkout src https://github.com/polyfem/polyfem.git \
 prepare_checkout polysolve https://github.com/polyfem/polysolve.git \
     2c110641867c01de40418b56f2586f590c17c862 polysolve.patch
 prepare_checkout mshio https://github.com/qnzhou/MshIO.git 29d0263b45bbbb2931ecbe892d0d7f0f3a493d0c mshio.patch
+git -C "$work/polysolve" apply --reverse --check "$here/suitesparse/polysolve.patch" 2>/dev/null || \
+    git -C "$work/polysolve" apply "$here/suitesparse/polysolve.patch"
+"$here/suitesparse/build.sh" "$work/math"
 cmake_args=()
-for backend in MPI ACCELERATE CHOLMOD UMFPACK SUPERLU SPQR MKL CUSOLVER PARDISO HYPRE; do
+for backend in MPI ACCELERATE SUPERLU MKL CUSOLVER PARDISO HYPRE; do
     cmake_args+=("-DPOLYSOLVE_WITH_${backend}=OFF")
 done
 for option in TESTS MISO CCACHE OPENMP PYTHON; do
@@ -50,6 +53,8 @@ emcmake cmake -S "$work/src" -B "$work/build" -G Ninja \
     -DPOLYFEM_WITH_OPTIMIZATION=ON -DPOLYFEM_WITH_MMG=ON \
     -DM_LIB:STRING=m -DCMAKE_DISABLE_FIND_PACKAGE_Perl=TRUE \
     -DPOLYSOLVE_WITH_AMGCL=ON -DPOLYSOLVE_WITH_SPECTRA=ON \
+    -DPOLYSOLVE_WITH_CHOLMOD=ON -DPOLYSOLVE_WITH_UMFPACK=ON -DPOLYSOLVE_WITH_SPQR=ON \
+    -DPOLYWASM_MATH="$work/math" -DPOLYWASM_SUITE_TARGETS="$here/suitesparse/targets.cmake" \
     -DCPM_MshIO_SOURCE="$work/mshio" -DCPM_polysolve_SOURCE="$work/polysolve" \
     -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE='-O2 -DNDEBUG' -DCMAKE_C_FLAGS_RELEASE='-O2 -DNDEBUG' \
     -DZLIB_BUILD_SHARED=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \

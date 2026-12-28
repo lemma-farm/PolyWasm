@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, readFileSync, rmSync, readdirSync } from 'n
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { project } from './helpers.mjs';
-import { examples } from '../docs/examples.mjs';
+import { examples, linear, suiteSparse } from '../docs/examples.mjs';
 import { run } from '../docs/engine/run.mjs';
 import { readVTU } from '../docs/vtu.mjs';
 
@@ -32,8 +32,8 @@ function difference(a,b) {
   return error;
 }
 
-for (const {id} of examples) {
-  const {files,args} = project(id);
+for (const {id,params:controls} of examples) {
+  const {files,args,primary} = project(id);
   const cwd = mkdtempSync(join(tmpdir(),'polywasm-'));
   try {
     for (const [file,body] of Object.entries(files)) writeFileSync(join(cwd,file),body);
@@ -47,6 +47,21 @@ for (const {id} of examples) {
     const max = Math.max(...native.map(n=>difference(readVTU(readFileSync(join(cwd,n))),readVTU(outputs[n]))));
     console.log(id, native.length, 'frames, max component error',max);
     assert.ok(max < 1e-8);
+    if (process.argv.includes('--suitesparse') && controls.includes(linear)) {
+      // Reuse the native example's default linear solver as an independent
+      // reference for each alternative. No native SuiteSparse install needed.
+      for (const name of Object.keys(suiteSparse)) {
+        const config=JSON.parse(files[primary]);
+        config.solver.linear.solver=name;
+        const candidate=await run({...files,[primary]:JSON.stringify(config)},args);
+        assert.equal(candidate.status,0,name);
+        assert.deepEqual(Object.keys(candidate.outputs).filter(n=>n.endsWith('.vtu')).sort(),native);
+        const error=Math.max(...native.map(n=>difference(
+          readVTU(readFileSync(join(cwd,n))),readVTU(candidate.outputs[n]))));
+        console.log(id,name,native.length,'frames, max component error',error);
+        assert.ok(error < 1e-8,name);
+      }
+    }
     if (id === 'fit') {
       const params = text => text.trim().split('\n').map(l=>+l.split(':')[1]);
       const reference = params(readFileSync(join(cwd,'parameters.txt'),'utf8'));

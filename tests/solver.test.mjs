@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { project } from './helpers.mjs';
 import { run } from '../docs/engine/run.mjs';
 import { preview, readVTU } from '../docs/vtu.mjs';
-import { examples, setParameter } from '../docs/examples.mjs';
+import { examples, setParameter, suiteSparse } from '../docs/examples.mjs';
 
 const text = data => new TextDecoder().decode(data);
 const close = (x,y,eps=1e-8) => assert.ok(Math.abs(x-y)<eps, `${x} != ${y}`);
@@ -60,6 +60,44 @@ test('changing traction recomputes the linear field with AMGCL',async()=>{
     config.boundary_conditions.neumann_boundary[0].value[1] *= .5;
   });
   close(preview(outputs).max,expected.cantilever[2]/2);
+});
+
+test('all six SuiteSparse choices solve the 3D beam without fallback',async t=>{
+  const field = outputs => readVTU(outputs['result.vtu']).solution;
+  const baseline = field((await solve('cantilever')).outputs);
+  assert.equal(Object.keys(suiteSparse).length,6);
+  for (const name of Object.keys(suiteSparse)) {
+    await t.test(name,async()=>{
+      const {outputs,log}=await solve('cantilever', config=>{config.solver.linear.solver=name;});
+      assert.ok(log.includes(name+'...'));
+      assert.doesNotMatch(log,/falling back/i);
+      const stats=JSON.parse(text(outputs['stats.json']));
+      assert.equal(stats.args.solver.linear.solver,name);
+      assert.equal(stats.solver_info.solver_info,'Success');
+      const values=field(outputs);
+      assert.equal(values.length,baseline.length);
+      assert.ok(values.every((v,i)=>Math.abs(v-baseline[i])<1e-8));
+    });
+  }
+});
+
+test('constraint factors remain usable across nonlinear steps',async t=>{
+  const reference=await solve('twist');
+  for (const name of ['Eigen::UmfPackLU','Eigen::SPQR','Eigen::CholmodSupernodalLLT']) {
+    await t.test(name,async()=>{
+      const {outputs}=await solve('twist',config=>{config.solver.linear.solver=name;});
+      const {frames,max}=preview(outputs);
+      assert.equal(frames.length,11);
+      close(max,expected.twist[2]);
+      // A prescribed end rotation alone cannot validate the interior field.
+      for (const frame of frames) {
+        const values=readVTU(outputs[frame.name]).solution;
+        const expectedField=readVTU(reference.outputs[frame.name]).solution;
+        assert.equal(values.length,expectedField.length);
+        assert.ok(values.every((v,i)=>Math.abs(v-expectedField[i])<1e-8));
+      }
+    });
+  }
 });
 
 for (const solver of ['L-BFGS','BFGS','L-BFGS-B','GradientDescent','MMA','ADAM','StochasticADAM','StochasticGradientDescent']) {

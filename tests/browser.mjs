@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { examples } from '../docs/examples.mjs';
+import { examples, suiteSparse } from '../docs/examples.mjs';
 import { readVTU } from '../docs/vtu.mjs';
 
 const base = process.argv[2] || 'http://127.0.0.1:8806/';
@@ -35,8 +35,10 @@ async function choose(id) {
   await solved();
 }
 try {
-  await page.goto(base+'?example=cantilever');
+  await page.goto(base+'?example=cantilever&solver=CholmodSupernodalLLT');
   await solved();
+  assert.equal(await page.inputValue('#parameters select'),'Eigen::CholmodSupernodalLLT');
+  assert.match(await page.locator('#log').textContent(),/Eigen::CholmodSupernodalLLT\.\.\./);
   assert.match(await page.locator('#metrics').textContent(),/0\.449/);
   const download=page.waitForEvent('download');
   await page.click('#vtu');
@@ -53,6 +55,17 @@ try {
   await page.click('#run');
   await solved();
   assert.match(await page.locator('#metrics').textContent(),/0\.225/);
+  for(const name of Object.keys(suiteSparse)) {
+    await page.selectOption('#parameters select', name);
+    await page.click('#run');
+    await solved();
+    assert.ok((await page.locator('#log').textContent()).includes(name+'...'));
+    assert.match(await page.locator('#metrics').textContent(),/0\.225/);
+  }
+  await page.click('#defaults');
+  await solved();
+  assert.equal(await page.inputValue('#parameters select'),'Eigen::SimplicialLDLT');
+  assert.equal(new URL(page.url()).searchParams.has('solver'),false);
   await page.click('#mesh');
   assert.equal(await page.locator('#mesh').getAttribute('aria-pressed'),'false');
   await page.locator('#warp').press('Home');

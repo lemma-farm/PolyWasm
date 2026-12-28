@@ -2,7 +2,18 @@ const number = (label, path, min, max, step = 'any') => ({label, path, min, max,
 const select = (label, path, choices) => ({label, path, choices});
 const E = number('Young’s modulus', 'materials.E', 1, 1e9);
 const nu = number('Poisson’s ratio', 'materials.nu', 0, .49);
-const linear = select('Linear solver', 'solver.linear.solver', ['Eigen::SimplicialLDLT', 'Eigen::SparseLU', 'Eigen::ConjugateGradient', 'AMGCL']);
+export const suiteSparse = {
+  'Eigen::CholmodDecomposition':'CHOLMOD Auto',
+  'Eigen::CholmodSupernodalLLT':'CHOLMOD Super LLᵀ',
+  'Eigen::CholmodSimplicialLLT':'CHOLMOD LLᵀ',
+  'Eigen::CholmodSimplicialLDLT':'CHOLMOD LDLᵀ',
+  'Eigen::UmfPackLU':'UMFPACK LU',
+  'Eigen::SPQR':'SPQR'
+};
+export const linear = select('Linear solver', 'solver.linear.solver', [
+  'Eigen::SimplicialLDLT', 'Eigen::SparseLU', 'Eigen::ConjugateGradient', 'AMGCL',
+  ...Object.keys(suiteSparse)
+]);
 const nonlinear = select('Optimizer', 'solver.nonlinear.solver', ['Newton','L-BFGS']);
 const load = number('End traction Y', 'boundary_conditions.neumann_boundary.0.value.1', -200, 200);
 const refs = number('Refinements', 'geometry.n_refs', 1, 4, 1);
@@ -16,12 +27,12 @@ export const examples = [
   {
     id:'twist', title:'Twisted bar', type:'Transient elasticity',
     detail:'A neo-Hookean bar twists about its long axis over one second.',
-    assets:['bar-651.msh'], params:[number('Time steps', 'time.time_steps', 4, 40, 1),E,nu], warp:1
+    assets:['bar-651.msh'], params:[number('Time steps', 'time.time_steps', 4, 40, 1),E,nu,linear], warp:1
   },
   {
     id:'stretch', title:'Cube stretch', type:'Nonlinear elasticity',
     detail:'Opposite faces pull apart while the other four contract freely.',
-    assets:['cube.msh'], params:[number('Right face X', 'boundary_conditions.dirichlet_boundary.1.value.0', 0, .5), nu, nonlinear], warp:2
+    assets:['cube.msh'], params:[number('Right face X', 'boundary_conditions.dirichlet_boundary.1.value.0', 0, .5), nu, nonlinear,linear], warp:2
   },
   {
     id:'plate', title:'Plate with a hole', type:'Laplacian',
