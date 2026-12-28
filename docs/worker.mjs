@@ -1,7 +1,7 @@
-import { compile, run } from './engine/run.mjs';
+import { run } from './engine/run.mjs';
 import { preview } from './vtu.mjs';
 
-onmessage = async ({ data: { files, entry } }) => {
+onmessage = async ({ data: { files, entry, code } }) => {
   const log = [];
   function print(line) {
     line = line.replace(/\x1b\[[0-9;]*m/g, '');
@@ -11,12 +11,11 @@ onmessage = async ({ data: { files, entry } }) => {
     if (step) postMessage({ stage: step[1] ? 'Iteration ' + step[1] : 'Step ' + step[2] });
   }
   try {
-    await compile();
     postMessage({ stage: 'Solving locally' });
     // The pinned optimization schema validates functionals separately from
     // top-level keys, as in PolyFEM's own test_opt.cpp.
     const options = JSON.parse(files[entry]).states ? ['--ns'] : [];
-    const result = await run(files, ['-j', entry, '--max_threads', '1', '--log_level', 'info', ...options], print);
+    const result = await run(files, ['-j', entry, '--max_threads', '1', '--log_level', 'info', ...options], print, code);
     if (result.status !== 0) throw Error(log.at(-1) || 'PolyFEM exited with status ' + result.status);
     const buffers = Object.values(result.outputs).map(file => file.buffer);
     try {

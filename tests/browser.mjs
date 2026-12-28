@@ -42,6 +42,13 @@ try {
   await page.click('#vtu');
   const vtu=readVTU(await readFile(await (await download).path()));
   assert.equal(vtu.cells.length,2886);
+  // Cancel and restart in the same event loop turn to exercise the loading race.
+  await page.evaluate(()=>{
+    const run = document.querySelector('#run');
+    run.click();
+    run.click();
+  });
+  assert.equal(await page.locator('#status').textContent(),'Stopped');
   await page.fill('input[type=number]:first-of-type','-10');
   await page.click('#run');
   await solved();

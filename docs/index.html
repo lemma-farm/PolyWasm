@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>PolyWasm · PolyFEM in the browser</title>
   <meta name="description" content="Run PolyFEM and adjoint optimization locally in WebAssembly. Inspect fields in an interactive WebGL viewer.">
+  <link rel="preload" as="fetch" href="engine/polyfem.wasm.gz" crossorigin>
+  <link rel="modulepreload" href="engine/binary.mjs">
+  <link rel="modulepreload" href="examples.mjs">
+  <link rel="modulepreload" href="icons.mjs">
+  <link rel="modulepreload" href="view.mjs">
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="app.mjs"></script>

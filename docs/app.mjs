@@ -1,6 +1,7 @@
 import { examples, setParameter } from './examples.mjs';
 import { icon, thumbnail } from './icons.mjs';
 import { View, colors } from './view.mjs';
+import { compile } from './engine/binary.mjs';
 
 const $ = id => document.getElementById(id);
 const decoder = new TextDecoder();
@@ -144,23 +145,35 @@ function show(data) {
   message(data.notice || graphicsError);
 }
 
-function solve() {
+async function solve() {
   cancel();
   clear();
   solving = true;
   buttons();
   status('Running','busy');
-  message(worker ? 'Solving locally…' : 'Loading PolyFEM…', true);
-  if (!worker) {
-    worker = new Worker(new URL('./worker.mjs', import.meta.url), {type:'module'});
-    worker.onmessage = ({data}) => show(data);
-    worker.onerror = e => {
-      worker.terminate();
-      worker = null;
-      fail(e.message || 'The solver worker stopped.');
-    };
+  message('Loading PolyFEM…', true);
+  const active = solverWorker();
+  try {
+    // The browser compiles asynchronously while we load the input and worker.
+    // Keep the module when a cancellation discards the worker's entire heap.
+    const code = await compile();
+    if (active === worker) active.postMessage({files,entry,code});
+  } catch (error) {
+    if (active === worker) fail(error.message);
   }
-  worker.postMessage({files,entry});
+}
+
+function solverWorker() {
+  if (worker) return worker;
+  const active = worker = new Worker(new URL('./worker.mjs', import.meta.url), {type:'module'});
+  active.onmessage = ({data}) => { if (worker === active) show(data); };
+  active.onerror = e => {
+    if (worker !== active) return;
+    active.terminate();
+    worker = null;
+    fail(e.message || 'The solver worker stopped.');
+  };
+  return active;
 }
 
 function parameters() {
@@ -346,4 +359,8 @@ $('files').onchange = $('directory').onchange = async e => {
     edit(project, names.find(f => /(^|\/)run\.json$/i.test(f)) || names[0]);
   } catch (e) { $('file-error').textContent = e.message; }
 };
+// Start the three independent downloads together. solve() reports errors
+// and can retry a failed engine download through compile().
+compile().catch(() => {});
+solverWorker();
 load(examples.find(x => x.id === new URLSearchParams(location.search).get('example')) || examples[0]);

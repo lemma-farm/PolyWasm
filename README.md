@@ -71,7 +71,7 @@ console.log('CLI time in ms', elapsed);
 
 ## Performance and scope
 
-The worker streams and compiles the 6.1 MiB gzip module once, then creates a fresh instance with its own in-memory filesystem on each run. It transfers output buffers to the viewer. WebGL draws only exterior faces of tetrahedral meshes and updates warp, shading and mesh lines in shaders. The canvas redraws on demand. **Run time** measures the CLI including output writes, excluding module loading, VTU parsing and rendering.
+The browser streams and compiles the 6.1 MiB gzip module once while loading the mesh and worker. The compiled module survives cancellation. The worker creates a fresh instance with its own in-memory filesystem on each run and transfers output buffers to the viewer. WebGL draws only exterior faces of tetrahedral meshes and updates warp, shading and mesh lines in shaders. The canvas redraws on demand. **Run time** measures the CLI including output writes, excluding module loading, VTU parsing and rendering.
 
 Solves use a single CPU worker with a growable wasm32 heap starting at 64 MiB. Large refinements, dense factorizations and long animations can exhaust browser memory. Keep the saved frame count small. The build omits Python, the desktop app, MISO, Inflator, Triangle, MPI, OpenMP, CUDA and native backends such as Pardiso, MKL, SuiteSparse, Hypre and SuperLU. The examples cover a subset of PolyFEM. Advanced remeshing and arbitrary high-order inputs have not been validated.
 

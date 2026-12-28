@@ -1,34 +1,11 @@
 // The compiled code is immutable. Every job gets a new heap, C++ globals and MEMFS.
 import createPolyFEM from './polyfem.mjs';
 
-let compiled;
-export function compile() {
-  return compiled ??= loadBinary().catch(error => {
-    compiled = undefined;
-    throw error;
-  });
-}
+import { compile } from './binary.mjs';
+export { compile };
 
-async function loadBinary() {
-  const url = new URL('./polyfem.wasm.gz', import.meta.url);
-  if (url.protocol === 'file:' && typeof process !== 'undefined') {
-    const { readFile } = await import('node:fs/promises');
-    const { gunzipSync } = await import('node:zlib');
-    return WebAssembly.compile(gunzipSync(await readFile(url)));
-  }
-  const response = await fetch(url);
-  if (!response.ok) throw Error(`Engine download failed (HTTP ${response.status})`);
-  // GitHub Pages serves the precompressed file as data. Also support servers
-  // that transparently serve this asset with Content-Encoding: gzip.
-  const body = response.headers.get('Content-Encoding') === 'gzip'
-    ? response.body : response.body.pipeThrough(new DecompressionStream('gzip'));
-  return WebAssembly.compileStreaming(new Response(body, {
-    headers: { 'Content-Type': 'application/wasm' }
-  }));
-}
-
-export async function instantiate(print = console.log) {
-  const code = await compile();
+export async function instantiate(print = console.log, code) {
+  code ??= await compile();
   return createPolyFEM({
     print, printErr: print,
     instantiateWasm(imports, receive) {
@@ -51,8 +28,8 @@ function collect(fs, inputs, path, outputs) {
 
 // files is a record of relative paths to strings or Uint8Arrays. args is
 // the original CLI argument vector, excluding argv[0].
-export async function run(files, args, print = console.log) {
-  const { FS, callMain } = await instantiate(print);
+export async function run(files, args, print = console.log, code) {
+  const { FS, callMain } = await instantiate(print, code);
   FS.mkdir('/job');
   FS.chdir('/job');
   for (const [name, content] of Object.entries(files)) {
