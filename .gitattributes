@@ -1,0 +1,5 @@
+*.patch -whitespace
+docs/engine/polyfem.mjs linguist-generated=true -whitespace
+docs/engine/THIRD-PARTY-NOTICES.txt linguist-generated=true -whitespace
+docs/examples/*.msh linguist-vendored=true -whitespace
+docs/examples/*.obj linguist-vendored=true -whitespace

@@ -1,0 +1,72 @@
+diff --git a/src/polysolve/nonlinear/Problem.hpp b/src/polysolve/nonlinear/Problem.hpp
+index cad6a07..6dd4575 100644
+--- a/src/polysolve/nonlinear/Problem.hpp
++++ b/src/polysolve/nonlinear/Problem.hpp
+@@ -69,7 +69,10 @@ namespace polysolve::nonlinear
+         /// @param[out] hessian Hessian of the function at x.
+         virtual void hessian(const TVector &x, TMatrix &hessian)
+         {
+-            throw std::runtime_error("Dense Hessian not implemented.");
++            // PolyFEM supplies sparse assembly. Densify only on explicit request.
++            THessian sparse;
++            this->hessian(x, sparse);
++            hessian = TMatrix(sparse);
+         }
+ 
+         /// @brief Compute the Hessian of the function at x.
+diff --git a/src/polysolve/nonlinear/descent_strategies/ADAM.cpp b/src/polysolve/nonlinear/descent_strategies/ADAM.cpp
+index 4307729..2573540 100644
+--- a/src/polysolve/nonlinear/descent_strategies/ADAM.cpp
++++ b/src/polysolve/nonlinear/descent_strategies/ADAM.cpp
+@@ -45,8 +45,8 @@ namespace polysolve::nonlinear
+ 
+         if (is_stochastic_)
+         {
+-            Eigen::VectorXd mask = (Eigen::VectorXd::Random(direction.size()).array() + 1.) / 2.;
+-            for (int i = 0; i < direction.size(); ++i)
++            Eigen::VectorXd mask = (Eigen::VectorXd::Random(grad.size()).array() + 1.) / 2.;
++            for (int i = 0; i < grad.size(); ++i)
+                 grad_modified(i) *= (mask(i) < erase_component_probability_) ? 0. : 1.;
+         }
+ 
+@@ -55,6 +55,11 @@ namespace polysolve::nonlinear
+         for (int i = 0; i < v.size(); ++i)
+             v(i) += (1 - beta_2_) * grad_modified(i) * grad_modified(i);
+ 
++        // Keep the uncorrected exponential averages for the next update.
++        // Bias correction is defined from t=1, not t=0.
++        m_prev_ = m;
++        v_prev_ = v;
++        ++t_;
+         m = m.array() / (1 - pow(beta_1_, t_));
+         v = v.array() / (1 - pow(beta_2_, t_));
+ 
+@@ -62,8 +67,6 @@ namespace polysolve::nonlinear
+         for (int i = 0; i < v.size(); ++i)
+             direction(i) /= sqrt(v(i) + epsilon_);
+ 
+-        ++t_;
+-
+         return true;
+     }
+ } // namespace polysolve::nonlinear
+diff --git a/src/polysolve/nonlinear/line_search/LineSearch.cpp b/src/polysolve/nonlinear/line_search/LineSearch.cpp
+index f6951fc..4708e1d 100644
+--- a/src/polysolve/nonlinear/line_search/LineSearch.cpp
++++ b/src/polysolve/nonlinear/line_search/LineSearch.cpp
+@@ -254,10 +254,11 @@ namespace polysolve::nonlinear::line_search
+         if (max_step_size != 1)
+         {
+             // #pragma STDC FENV_ACCESS ON
+-            const int current_round = std::fegetround();
+-            std::fesetround(FE_DOWNWARD);
+-            step_size *= max_step_size; // TODO: check me if correct
+-            std::fesetround(current_round);
++            // WebAssembly fixes rounding to nearest. Preserve the downward CCD
++            // bound when the rounded product exceeds the exact product.
++            const double rounded = step_size * max_step_size;
++            const double error = std::fma(step_size, max_step_size, -rounded);
++            step_size = error < 0 ? std::nextafter(rounded, 0.0) : rounded;
+         }
+ 
+         return step_size;

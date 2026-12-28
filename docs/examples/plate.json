@@ -1,0 +1,36 @@
+{
+  "geometry": {
+    "advanced": {
+      "normalize_mesh": true
+    },
+    "mesh": "plate_hole.obj",
+    "surface_selection": {
+      "threshold": 1e-07
+    }
+  },
+  "materials": {
+    "type": "Laplacian"
+  },
+  "output": {
+    "json": "stats.json",
+    "paraview": {
+      "file_name": "result.vtu",
+      "async": false,
+      "vismesh_rel_area": 1,
+      "fields": [
+        "solution"
+      ]
+    },
+    "advanced": {
+      "save_time_sequence": false
+    }
+  },
+  "preset_problem": {
+    "type": "Franke"
+  },
+  "solver": {
+    "linear": {
+      "solver": "Eigen::SparseLU"
+    }
+  }
+}

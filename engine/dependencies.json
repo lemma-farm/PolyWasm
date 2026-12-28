@@ -1,0 +1,150 @@
+{
+  "PolyFEM": {
+    "url": "https://github.com/polyfem/polyfem.git",
+    "commit": "76205bfd1247570abbb9e552347b8b44cc62b0b2"
+  },
+  "CLI11": {
+    "url": "https://github.com/CLIUtils/CLI11.git",
+    "commit": "291c58789c031208f08f4f261a858b5b7083e8e2"
+  },
+  "MshIO": {
+    "url": "https://github.com/qnzhou/MshIO.git",
+    "commit": "29d0263b45bbbb2931ecbe892d0d7f0f3a493d0c"
+  },
+  "PackageProject.cmake": {
+    "url": "https://github.com/TheLartians/PackageProject.cmake.git",
+    "commit": "a1dc019f532338a3577c5898cb3d6c0c453ef7a7"
+  },
+  "SimpleBVH": {
+    "url": "https://github.com/geometryprocessing/SimpleBVH.git",
+    "commit": "e1a931337a9e07e8bd2d2e8bbdfd7e54bc850df5"
+  },
+  "Tight-Inclusion": {
+    "url": "https://github.com/Continuous-Collision-Detection/Tight-Inclusion.git",
+    "commit": "6f84001a790a9d3362b7c13d410037140d83fa2c"
+  },
+  "amgcl": {
+    "url": "https://github.com/ddemidov/amgcl.git",
+    "commit": "5fc2ed80c0803279169f98a3f85a0bafc39beabf"
+  },
+  "boost-cmake": {
+    "url": "https://github.com/Orphis/boost-cmake.git",
+    "commit": "7f97a08b64bd5d2e53e932ddf80c40544cf45edf"
+  },
+  "boost": {
+    "url": "https://archives.boost.io/release/1.83.0/source/boost_1_83_0.tar.bz2",
+    "sha256": "6478edfe2f3305127cffe8caf73ea0176c53769f4bf1585be237eb30798c3b8e"
+  },
+  "clipper_clipper": {
+    "url": "https://sourceforge.net/projects/polyclipping/files/clipper_ver6.4.2.zip",
+    "md5": "100b4ec56c5308bac2d10f3966e35e11"
+  },
+  "eigen": {
+    "url": "https://eigen.googlesource.com/mirror",
+    "commit": "bc3b39870ecb690a623a3f49149a358b95c5781d"
+  },
+  "finite-diff": {
+    "url": "https://github.com/zfergus/finite-diff.git",
+    "commit": "60f9fee0928922f1e159d4659aa98a466c24fae4"
+  },
+  "geogram_multi_precision": {
+    "url": "https://github.com/BrunoLevy/geogram/releases/download/v1.10.1/MultiPrecision_psm_1.10.1.zip",
+    "sha256": "1c4fa0ef6422547f08b11891a0f934b90a2bc91359dcfaeb89a490b3878c0e18"
+  },
+  "glob": {
+    "url": "https://github.com/p-ranav/glob.git",
+    "commit": "a5f32776f93aaf827c8deb5ecd2857c19b9ba4a7"
+  },
+  "h5pp": {
+    "url": "https://github.com/wildmeshing/h5pp.git",
+    "commit": "b46d66b16c11f4e94752433e61d92b152be3d1d8"
+  },
+  "hdf5-1_14": {
+    "url": "https://github.com/HDFGroup/hdf5",
+    "commit": "8b5cac6bc498546efa5639f99bb7dbbc1a2d5d90"
+  },
+  "ipc-toolkit": {
+    "url": "https://github.com/ipc-sim/ipc-toolkit.git",
+    "commit": "dff05854d74617f1e21ccb2bb321c45d7b4c6802"
+  },
+  "json-spec-engine": {
+    "url": "https://github.com/geometryprocessing/json-spec-engine.git",
+    "commit": "1ca70f079d3536f297a6af615932ed04059c8fbc"
+  },
+  "lbfgspp": {
+    "url": "https://github.com/yixuan/LBFGSpp.git",
+    "commit": "00f0f1bd96689bd40e6c8b16cc135665eed5acc9"
+  },
+  "libigl": {
+    "url": "https://github.com/libigl/libigl.git",
+    "commit": "aeeea9b416a5b5474cb9d12c07ff1238a4c83ba1"
+  },
+  "mmg": {
+    "url": "https://github.com/MmgTools/mmg.git",
+    "commit": "4d8232c8aebfed877935d75d4d4a67e850962422"
+  },
+  "nanospline": {
+    "url": "https://github.com/qnzhou/nanospline.git",
+    "commit": "de2e4d4daceb5e5058ea3092ddf1c6e5ba447c38"
+  },
+  "natsort": {
+    "url": "https://github.com/sourcefrog/natsort.git",
+    "commit": "f8a6b0cda6de846b2a3b741967f35809de00b083"
+  },
+  "nlohmann_json": {
+    "url": "https://github.com/nlohmann/json/releases/download/v3.12.0/include.zip",
+    "sha256": "b8cb0ef2dd7f57f18933997c9934bb1fa962594f701cd5a8d3c2c80541559372"
+  },
+  "paraviewo": {
+    "url": "https://github.com/polyfem/paraviewo.git",
+    "commit": "42f6d4e45de1e536851cb96268a5e78f22cbb42a"
+  },
+  "polyclipper": {
+    "url": "https://github.com/LLNL/PolyClipper.git",
+    "commit": "2a727ebce1a5c500c0d3e23a6f22e2ecf941c6d5"
+  },
+  "polysolve": {
+    "url": "https://github.com/polyfem/polysolve.git",
+    "commit": "2c110641867c01de40418b56f2586f590c17c862"
+  },
+  "robin-map": {
+    "url": "https://github.com/Tessil/robin-map.git",
+    "commit": "bd14e6830a1474fed9d2d03f5c3b0683d818d540"
+  },
+  "scalable-ccd": {
+    "url": "https://github.com/continuous-collision-detection/scalable-ccd.git",
+    "commit": "ccf4bc19aba432b9d5abdd41ae55d15ea166a0a5"
+  },
+  "spdlog": {
+    "url": "https://github.com/gabime/spdlog.git",
+    "commit": "7c02e204c92545f869e2f04edaab1f19fe8b19fd"
+  },
+  "spectra": {
+    "url": "https://github.com/yixuan/spectra.git",
+    "commit": "b40ebad2debcbdafd24249dbaf745c22d13a338b"
+  },
+  "tinyad": {
+    "url": "https://github.com/zfergus/tinyad.git",
+    "commit": "5bddce2c83e85d61b30e99359671037ee4a29349"
+  },
+  "tinyexpr": {
+    "url": "https://github.com/codeplea/tinyexpr.git",
+    "commit": "4e8cc0067a1e2378faae23eb2dfdd21e9e9907c2"
+  },
+  "tinyxml2": {
+    "url": "https://github.com/leethomason/tinyxml2.git",
+    "commit": "1dee28e51f9175a31955b9791c74c430fe13dc82"
+  },
+  "units": {
+    "url": "https://github.com/LLNL/units.git",
+    "commit": "12cb78d7e57d3b4da32ab2132ca4a6143836a4fd"
+  },
+  "yaml-cpp": {
+    "url": "https://github.com/jbeder/yaml-cpp.git",
+    "commit": "56e3bb550c91fd7005566f19c079cb7a503223cf"
+  },
+  "zlib": {
+    "url": "https://github.com/madler/zlib.git",
+    "commit": "da607da739fa6047df13e66a2af6b8bec7c2a498"
+  }
+}

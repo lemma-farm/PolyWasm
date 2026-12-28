@@ -1,0 +1,91 @@
+{
+  "geometry": [
+    {
+      "mesh": "cube.msh",
+      "n_refs": 1,
+      "surface_selection": [
+        {
+          "id": 1,
+          "box": [
+            [
+              -0.001,
+              -0.01,
+              -0.01
+            ],
+            [
+              0.001,
+              1.01,
+              1.01
+            ]
+          ],
+          "relative": true
+        },
+        {
+          "id": 3,
+          "box": [
+            [
+              0.999,
+              -0.01,
+              -0.01
+            ],
+            [
+              1.001,
+              1.01,
+              1.01
+            ]
+          ],
+          "relative": true
+        }
+      ],
+      "volume_selection": 1,
+      "transformation": {
+        "scale": [
+          3,
+          1,
+          1
+        ]
+      }
+    }
+  ],
+  "materials": {
+    "type": "LinearElasticity",
+    "E": 20000,
+    "nu": 0.3
+  },
+  "boundary_conditions": {
+    "dirichlet_boundary": [
+      {
+        "id": 1,
+        "value": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "neumann_boundary": [
+      {
+        "id": 3,
+        "value": [
+          0,
+          -100,
+          0
+        ]
+      }
+    ]
+  },
+  "solver": {
+    "linear": {
+      "solver": "Eigen::SimplicialLDLT"
+    }
+  },
+  "output": {
+    "paraview": {
+      "fields": [
+        "solution"
+      ],
+      "vismesh_rel_area": 1,
+      "async": false
+    }
+  }
+}
